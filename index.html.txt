@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>航站楼标识翻译小程序</title>
+    <!-- 引入TailwindCSS简化样式 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入Font Awesome图标 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* 自定义样式补充 */
+        .translate-card {
+            transition: all 0.3s ease;
+        }
+        .translate-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div class="container mx-auto px-4 py-8 max-w-4xl">
+        <!-- 标题区域 -->
+        <header class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-blue-800 mb-2">航站楼标识翻译系统</h1>
+            <p class="text-gray-600">统一航站楼标识翻译标准 | 中英/中韩/中俄多语种互译</p>
+        </header>
+
+        <!-- 核心功能区 -->
+        <main class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+            <!-- 1. 固定词汇翻译库 -->
+            <div class="translate-card bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center">
+                    <i class="fa-solid fa-bookmark text-blue-600 mr-2"></i>固定词汇翻译
+                </h2>
+                <div class="mb-4">
+                    <label class="block text-gray-700 mb-2">选择/输入航站楼词汇：</label>
+                    <select id="fixedWordSelect" class="w-full p-2 border border-gray-300 rounded mb-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">-- 选择常用词汇 --</option>
+                        <option value="出发大厅">出发大厅</option>
+                        <option value="到达大厅">到达大厅</option>
+                        <option value="值机柜台">值机柜台</option>
+                        <option value="安检口">安检口</option>
+                        <option value="登机口">登机口</option>
+                        <option value="行李提取处">行李提取处</option>
+                        <option value="免税店">免税店</option>
+                        <option value="洗手间">洗手间</option>
+                    </select>
+                    <input type="text" id="customWordInput" placeholder="或输入自定义词汇" class="w-full p-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <button id="queryFixedWordBtn" class="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700 transition">查询固定翻译</button>
+                <div id="fixedWordResult" class="mt-4 p-3 bg-gray-100 rounded hidden"></div>
+            </div>
+
+            <!-- 2. 多语种语句翻译 -->
+            <div class="translate-card bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center">
+                    <i class="fa-solid fa-language text-blue-600 mr-2"></i>多语种语句翻译
+                </h2>
+                <div class="mb-4">
+                    <label class="block text-gray-700 mb-2">输入待翻译语句：</label>
+                    <textarea id="translateInput" rows="3" class="w-full p-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="例如：请前往10号登机口登机"></textarea>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-700 mb-2">翻译方向：</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <label class="flex items-center p-2 border rounded cursor-pointer hover:bg-gray-50">
+                            <input type="radio" name="translateType" value="zh2en" checked class="mr-2">中 → 英
+                        </label>
+                        <label class="flex items-center p-2 border rounded cursor-pointer hover:bg-gray-50">
+                            <input type="radio" name="translateType" value="zh2ko" class="mr-2">中 → 韩
+                        </label>
+                        <label class="flex items-center p-2 border rounded cursor-pointer hover:bg-gray-50">
+                            <input type="radio" name="translateType" value="zh2ru" class="mr-2">中 → 俄
+                        </label>
+                    </div>
+                </div>
+                <button id="translateBtn" class="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700 transition">开始翻译</button>
+                <div id="translateResult" class="mt-4 p-3 bg-gray-100 rounded hidden"></div>
+            </div>
+
+            <!-- 3. 图片上传功能 -->
+            <div class="translate-card bg-white rounded-lg shadow-md p-6 md:col-span-2">
+                <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center">
+                    <i class="fa-solid fa-image text-blue-600 mr-2"></i>标识图片上传/预览
+                </h2>
+                <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-blue-500 transition">
+                    <input type="file" id="imageUpload" accept="image/*" class="hidden" onchange="previewImage(event)">
+                    <button onclick="document.getElementById('imageUpload').click()" class="bg-gray-200 hover:bg-gray-300 text-gray-800 py-2 px-6 rounded transition">
+                        <i class="fa-solid fa-upload mr-2"></i>选择图片
+                    </button>
+                    <p class="mt-2 text-gray-500 text-sm">支持JPG/PNG格式，最大5MB</p>
+                    <div id="imagePreviewContainer" class="mt-4 hidden">
+                        <img id="imagePreview" class="max-h-60 mx-auto rounded shadow" alt="标识图片预览">
+                        <p id="imageInfo" class="mt-2 text-gray-600 text-sm"></p>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- 底部说明 -->
+        <footer class="text-center text-gray-500 text-sm mt-8">
+            <p>© 2026 航站楼标识翻译系统 | 所有固定翻译词汇均遵循行业标准</p>
+        </footer>
+    </div>
+
+    <script>
+        // 1. 固定词汇翻译库（核心：统一航站楼词汇翻译）
+        const fixedTranslationDict = {
+            // 中文: {英文, 韩文, 俄文}
+            "出发大厅": { en: "Departure Hall", ko: "출발 홀", ru: "Зал вылета" },
+            "到达大厅": { en: "Arrival Hall", ko: "도착 홀", ru: "Зал прибытия" },
+            "值机柜台": { en: "Check-in Counter", ko: "체크인 카운터", ru: "Регистрационный стойка" },
+            "安检口": { en: "Security Check", ko: "보안 검색구", ru: "Пункт досмотра" },
+            "登机口": { en: "Boarding Gate", ko: "탑승구", ru: "Ворота посадки" },
+            "行李提取处": { en: "Baggage Claim", ko: "수하물 찾는 곳", ru: "Зал выдачи багажа" },
+            "免税店": { en: "Duty-Free Shop", ko: "면세점", ru: "Беспошлинный магазин" },
+            "洗手间": { en: "Restroom", ko: "화장실", ru: "Туалет" }
+        };
+
+        // 2. 固定词汇查询逻辑
+        document.getElementById('queryFixedWordBtn').addEventListener('click', function() {
+            const selectWord = document.getElementById('fixedWordSelect').value;
+            const customWord = document.getElementById('customWordInput').value.trim();
+            const targetWord = customWord || selectWord;
+            const resultEl = document.getElementById('fixedWordResult');
+
+            if (!targetWord) {
+                alert('请选择或输入要查询的词汇！');
+                return;
+            }
+
+            // 查询翻译
+            if (fixedTranslationDict[targetWord]) {
+                const trans = fixedTranslationDict[targetWord];
+                resultEl.innerHTML = `
+                    <div class="font-medium mb-2">【${targetWord}】标准翻译：</div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div><span class="text-gray-500">英文：</span>${trans.en}</div>
+                        <div><span class="text-gray-500">韩文：</span>${trans.ko}</div>
+                        <div><span class="text-gray-500">俄文：</span>${trans.ru}</div>
+                    </div>
+                `;
+            } else {
+                resultEl.innerHTML = `<div class="text-red-500">暂无该词汇的固定翻译，请使用语句翻译功能！</div>`;
+            }
+            resultEl.classList.remove('hidden');
+        });
+
+        // 3. 多语种语句翻译（模拟真实翻译接口逻辑，实际项目需对接翻译API）
+        document.getElementById('translateBtn').addEventListener('click', function() {
+            const inputText = document.getElementById('translateInput').value.trim();
+            const translateType = document.querySelector('input[name="translateType"]:checked').value;
+            const resultEl = document.getElementById('translateResult');
+
+            if (!inputText) {
+                alert('请输入待翻译的语句！');
+                return;
+            }
+
+            // 模拟翻译结果（实际项目替换为百度翻译/谷歌翻译API调用）
+            let translateResult = '';
+            switch (translateType) {
+                case 'zh2en':
+                    translateResult = simulateTranslate(inputText, 'en');
+                    break;
+                case 'zh2ko':
+                    translateResult = simulateTranslate(inputText, 'ko');
+                    break;
+                case 'zh2ru':
+                    translateResult = simulateTranslate(inputText, 'ru');
+                    break;
+            }
+
+            resultEl.innerHTML = `
+                <div class="font-medium mb-2">翻译结果：</div>
+                <div class="p-2 bg-white rounded">${translateResult}</div>
+            `;
+            resultEl.classList.remove('hidden');
+        });
+
+        // 模拟翻译函数（实际需替换为API调用）
+        function simulateTranslate(text, lang) {
+            // 优先匹配固定词汇，再返回通用翻译
+            if (fixedTranslationDict[text]) {
+                return fixedTranslationDict[text][lang];
+            }
+            // 通用翻译模拟（实际项目删除这部分，调用真实API）
+            const mockTrans = {
+                en: `[English translation] ${text}`,
+                ko: `[한국어 번역] ${text}`,
+                ru: `[Русский перевод] ${text}`
+            };
+            return mockTrans[lang];
+        }
+
+        // 4. 图片上传预览功能
+        function previewImage(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            // 校验文件类型和大小
+            const allowedTypes = ['image/jpeg', 'image/png'];
+            const maxSize = 5 * 1024 * 1024; // 5MB
+            if (!allowedTypes.includes(file.type)) {
+                alert('仅支持JPG/PNG格式图片！');
+                return;
+            }
+            if (file.size > maxSize) {
+                alert('图片大小不能超过5MB！');
+                return;
+            }
+
+            // 预览图片
+            const previewContainer = document.getElementById('imagePreviewContainer');
+            const previewImg = document.getElementById('imagePreview');
+            const imageInfo = document.getElementById('imageInfo');
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                previewImg.src = e.target.result;
+                previewContainer.classList.remove('hidden');
+                imageInfo.textContent = `文件名：${file.name} | 大小：${(file.size / 1024).toFixed(2)}KB`;
+            };
+            reader.readAsDataURL(file);
+        }
+    </script>
+</body>
+</html>
